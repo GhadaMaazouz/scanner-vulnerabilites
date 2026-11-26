@@ -1,0 +1,6 @@
+IP_AUTORISEES = {"127.0.0.1"}
+NOMS_AUTORISES = {"localhost", "scanme.nmap.org"}
+
+PORTS = [21, 22, 23, 25, 53, 80, 110, 143, 443, 3306, 8000, 8080, 8443]
+TIMEOUT = 3
+MAX_THREADS = 10
