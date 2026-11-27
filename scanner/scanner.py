@@ -1,8 +1,11 @@
 import socket
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 
 from config import TIMEOUT, MAX_THREADS
+from scanner.banner_grabbing import grab_banner
 from scanner.cibles import verifier_cible
+from scanner.service_detection import identifier_service
 
 
 def tester_port(ip, port, timeout):
@@ -38,3 +41,25 @@ def scan_ports(cible, ports):
             {"cible": cible, "ip": ip, "port": port, "etat": etat}
             for port, etat in zip(ports, etats)
         ]
+
+
+def scanner(cible, ports):
+    """Scan complet : ports, bannières, services et versions."""
+    resultats = scan_ports(cible, ports)
+    date = datetime.now().astimezone().isoformat(timespec="seconds")
+
+    for resultat in resultats:
+        banniere = None
+
+        # On lit la bannière des ports ouverts seulement
+        if resultat["etat"] == "ouvert":
+            banniere = grab_banner(resultat["cible"], resultat["port"])
+
+        service, version = identifier_service(banniere)
+
+        resultat["service"] = service
+        resultat["version"] = version
+        resultat["banniere"] = banniere
+        resultat["date"] = date
+
+    return resultats
