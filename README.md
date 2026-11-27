@@ -22,6 +22,8 @@ python -m pip install -r requirements.txt
 
 ## Utilisation
 ```bash
+python main.py --cible localhost --ports 22 80 8080
+python main.py --help
 python main.py
 ```
 Le programme scanne `127.0.0.1` sur les ports definis dans `config.py`.
@@ -45,7 +47,7 @@ python -m unittest discover -s tests -v
 ## Limites
 - TCP et IPv4 seulement
 - Pas de lecture des bannieres HTTPS
-- Bannieres HTTP lues sur les ports 80, 8000 et 8080
+- Bannieres HTTP lues sur lesports80, 8000 et 8080
 - Services reconnus : OpenSSH, Apache, nginx, SimpleHTTP, vsftpd
 - Une banniere peut etre absente ou trompeuse
 
