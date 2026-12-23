@@ -5,6 +5,7 @@ from datetime import datetime
 from config import TIMEOUT, MAX_THREADS
 from scanner.banner_grabbing import grab_banner
 from scanner.cibles import verifier_cible
+from scanner.limite import verifier_frequence
 from scanner.service_detection import identifier_service
 
 
@@ -33,7 +34,7 @@ def scan_ports(cible, ports):
     for port in ports:
         if not 1 <= port <= 65535:
             raise ValueError(f"Port invalide : {port}")
-
+    verifier_frequence(ip, len(ports))    # AJOUTER 
     with ThreadPoolExecutor(max_workers=MAX_THREADS) as executeur:
         etats = executeur.map(lambda p: tester_port(ip, p, TIMEOUT), ports)
 
