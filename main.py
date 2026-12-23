@@ -1,4 +1,8 @@
+
 import argparse
+import time
+
+import schedule
 
 from config import PORTS
 from scanner.scanner import scanner
@@ -49,6 +53,19 @@ def lire_arguments():
         "--csv",
         action="store_true",
         help="Générer un rapport CSV"
+    )
+
+    analyseur.add_argument(
+        "--periodique",
+        action="store_true",
+        help="Activer le scan périodique automatique"
+    )
+
+    analyseur.add_argument(
+        "--intervalle",
+        type=int,
+        default=5,
+        help="Intervalle entre les scans en minutes (défaut : 5)"
     )
 
     return analyseur.parse_args()
@@ -152,27 +169,17 @@ def generer_rapports(resultats, cible, args):
         print(f"[+] Rapport CSV généré : {chemin_csv}")
 
 
-def main():
-    args = lire_arguments()
+def executer_scan(args):
+    """Exécute un scan complet et traite ses résultats."""
 
-    initialiser_base()
-
-    if args.historique:
-        afficher_historique(args.cible)
-        return 0
-
-    print(f"Scan de la cible : {args.cible}\n")
+    print(f"\nScan de la cible : {args.cible}")
 
     try:
         resultats = scanner(args.cible, args.ports)
 
-    except ValueError as erreur:
-        print(f"Erreur : {erreur}")
-        return 1
-
-    except OSError as erreur:
-        print(f"Erreur réseau : {erreur}")
-        return 1
+    except (ValueError, OSError, RuntimeError) as erreur:
+        print(f"[!] Erreur pendant le scan : {erreur}")
+        return
 
     afficher_resultats(resultats)
 
@@ -182,7 +189,7 @@ def main():
 
     except Exception as erreur:
         print(f"\n[!] Erreur d'enregistrement SQLite : {erreur}")
-        return 1
+        return
 
     if args.cve:
         afficher_cve(resultats)
@@ -192,9 +199,63 @@ def main():
 
     except OSError as erreur:
         print(f"\n[!] Erreur de génération du rapport : {erreur}")
+
+
+def main():
+    args = lire_arguments()
+
+    if args.historique and args.periodique:
+        print("[!] Le mode historique ne peut pas être utilisé avec le mode périodique.")
         return 1
 
-    return 0
+    if args.periodique:
+        if args.intervalle < 1:
+            print("[!] L'intervalle doit être supérieur ou égal à 1 minute.")
+            return 1
+
+        print("\n========== MODE PÉRIODIQUE ==========")
+        print(f"Cible      : {args.cible}")
+        print(f"Ports      : {args.ports}")
+        print(f"Intervalle : {args.intervalle} minute(s)")
+        print("Arrêt      : Ctrl + C")
+        print("=====================================")
+
+    initialiser_base()
+
+    if args.historique:
+        try:
+            afficher_historique(args.cible)
+        except Exception as erreur:
+            print(f"[!] Erreur historique : {erreur}")
+            return 1
+        return 0
+
+    if not args.periodique:
+        executer_scan(args)
+        return 0
+
+    # Premier scan immédiat.
+    executer_scan(args)
+
+    # Planification des scans suivants.
+    schedule.every(args.intervalle).minutes.do(
+        executer_scan,
+        args=args
+    )
+
+    print(
+        f"\n[+] Prochain scan dans {args.intervalle} minute(s)."
+    )
+
+    try:
+        while True:
+            schedule.run_pending()
+            time.sleep(1)
+
+    except KeyboardInterrupt:
+        schedule.clear()
+        print("\n[+] Arrêt du scan périodique demandé par l'utilisateur.")
+        return 0
 
 
 if __name__ == "__main__":
