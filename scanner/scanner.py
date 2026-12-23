@@ -1,3 +1,4 @@
+
 import socket
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -23,23 +24,55 @@ def tester_port(ip, port, timeout):
 
 
 def scan_port(cible, port, timeout=TIMEOUT):
+    """Teste un seul port sur une cible autorisée."""
+    if (
+        not isinstance(port, int)
+        or isinstance(port, bool)
+        or not 1 <= port <= 65535
+    ):
+        raise ValueError(f"Port invalide : {port}")
+
     ip = verifier_cible(cible)
+
+    # Appliquer la limitation de fréquence, même pour un seul port
+    verifier_frequence(ip, 1)
+
     return tester_port(ip, port, timeout)
 
-
 def scan_ports(cible, ports):
+    """Scanne plusieurs ports avec limitation de fréquence."""
     ip = verifier_cible(cible)
-    ports = sorted(set(ports))
+
+    try:
+        ports = list(ports)
+    except TypeError as erreur:
+        raise ValueError("Les ports doivent être fournis dans une séquence.") from erreur
 
     for port in ports:
-        if not 1 <= port <= 65535:
+        if (
+            not isinstance(port, int)
+            or isinstance(port, bool)
+            or not 1 <= port <= 65535
+        ):
             raise ValueError(f"Port invalide : {port}")
-    verifier_frequence(ip, len(ports))    # AJOUTER 
+
+    ports = sorted(set(ports))
+
+    verifier_frequence(ip, len(ports))
+
     with ThreadPoolExecutor(max_workers=MAX_THREADS) as executeur:
-        etats = executeur.map(lambda p: tester_port(ip, p, TIMEOUT), ports)
+        etats = executeur.map(
+            lambda p: tester_port(ip, p, TIMEOUT),
+            ports
+        )
 
         return [
-            {"cible": cible, "ip": ip, "port": port, "etat": etat}
+            {
+                "cible": cible,
+                "ip": ip,
+                "port": port,
+                "etat": etat
+            }
             for port, etat in zip(ports, etats)
         ]
 
@@ -54,7 +87,11 @@ def scanner(cible, ports):
 
         # On lit la bannière des ports ouverts seulement
         if resultat["etat"] == "ouvert":
-            banniere = grab_banner(resultat["cible"], resultat["port"])
+            banniere = grab_banner(
+                resultat["ip"],
+                resultat["port"],
+                host=resultat["cible"]
+            )
 
         service, version = identifier_service(banniere)
 

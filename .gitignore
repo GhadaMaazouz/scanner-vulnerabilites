@@ -5,5 +5,7 @@ __pycache__/
 *.db
 
 .dernier_scan.json
+.dernier_scan.json.lock
+
 reports/rapport_*.json
 reports/rapport_*.csv
