@@ -118,6 +118,44 @@ class TestGenerateurRapports(unittest.TestCase):
         self.assertEqual(lignes[0]["port"], "80")
         self.assertEqual(lignes[0]["etat"], "ferme")
 
+    def test_protection_injection_formule_csv(self):
+        from reports.generateur import securiser_valeur_csv
+
+        self.assertEqual(
+            securiser_valeur_csv("=1+1"),
+            "'=1+1"
+        )
+
+        self.assertEqual(
+            securiser_valeur_csv("+SUM(A1:A2)"),
+            "'+SUM(A1:A2)"
+        )
+
+        self.assertEqual(
+            securiser_valeur_csv("@SUM(A1)"),
+            "'@SUM(A1)"
+        )
+
+        self.assertEqual(
+            securiser_valeur_csv("-1+2"),
+            "'-1+2"
+        )
+
+    def test_valeur_csv_normale_non_modifiee(self):
+        from reports.generateur import securiser_valeur_csv
+
+        self.assertEqual(
+            securiser_valeur_csv("OpenSSH 9.6"),
+            "OpenSSH 9.6"
+        )
+
+    def test_valeur_csv_none(self):
+        from reports.generateur import securiser_valeur_csv
+
+        self.assertEqual(
+            securiser_valeur_csv(None),
+            ""
+        )
 
 class TestComparaisonHistorique(unittest.TestCase):
 
